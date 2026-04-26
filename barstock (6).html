@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BarStock</title>
+<style>
+
+/* ─────────────────────────────────────────
+   RESET & CSS CUSTOM PROPERTIES
+───────────────────────────────────────── */
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  /* Backgrounds */
+  --bg:       #f5f5f5;
+  --surface:  #ffffff;
+  --surface2: #f0f0f0;
+
+  /* Text */
+  --text:  #111111;
+  --text2: #666666;
+  --text3: #999999;
+
+  /* Structure */
+  --border: #e0e0e0;
+  --accent: #111111;
+
+  /* Semantic colours */
+  --red:    #e53935;
+  --green:  #2e7d32;
+  --orange: #e65100;
+  --blue:   #1565c0;
+
+  /* Status badge colours */
+  --badge-ok:        #e8f5e9;
+  --badge-ok-text:   #2e7d32;
+  --badge-low:       #fff3e0;
+  --badge-low-text:  #e65100;
+  --badge-over:      #e3f2fd;
+  --badge-over-text: #1565c0;
+
+  /* Layout dimensions */
+  --nav-h:    64px;
+  --header-h: 56px;
+  --radius:   14px;
+  --shadow:   0 2px 12px rgba(0,0,0,0.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  position: relative;
+  overflow-x: hidden;
+}
+
+
+/* ─────────────────────────────────────────
+   PIN LOGIN SCREEN
+───────────────────────────────────────── */
+
+#pin-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--surface);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  max-width: 430px;
+  margin: 0 auto;
+}
+#pin-screen.active { display: flex; }
+
+/* Branding */
+.pin-logo     { font-size: 40px; margin-bottom: 12px; }
+.pin-app-name { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.pin-tagline  { font-size: 14px; color: var(--text2); margin-bottom: 48px; }
+
+/* Label */
+.pin-label { font-size: 14px; font-weight: 600; color: var(--text2); margin-bottom: 20px; text-align: center; }
+
+/* Dot indicator */
+.pin-dots { display: flex; gap: 16px; justify-content: center; margin-bottom: 36px; }
+.pin-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--border);
+  background: transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+.pin-dot.error  { background: var(--red);    border-color: var(--red); }
+
+/* Keypad grid */
+.pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 280px; }
+.pin-key {
+  height: 68px; border-radius: 16px; border: none;
+  background: var(--surface2); font-size: 22px; font-weight: 600;
+  cursor: pointer; transition: background 0.1s, transform 0.08s;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text);
+}
+.pin-key:active           { background: var(--border); transform: scale(0.94); }
+.pin-key.key-del          { font-size: 18px; background: transparent; }
+.pin-key.key-del:active   { background: var(--surface2); }
+.pin-key.key-empty        { background: transparent; cursor: default; }
+
+/* Error message */
+.pin-error-msg { font-size: 13px; color: var(--red); font-weight: 500; margin-top: 20px; min-height: 18px; text-align: center; }
+
+
+/* ─────────────────────────────────────────
+   APP WRAPPER
+───────────────────────────────────────── */
+
+#app          { display: none; }
+#app.active   { display: block; }
+
+
+/* ─────────────────────────────────────────
+   SCREEN LAYOUT
+───────────────────────────────────────── */
+
+.screen        { display: none; flex-direction: column; min-height: 100vh; padding-bottom: var(--nav-h); }
+.screen.active { display: flex; }
+
+/* Sticky page header */
+.header {
+  height: var(--header-h);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-shrink: 0;
+}
+.header-title { font-size: 17px; font-weight: 600; }
+.header-btn   { width: 36px; height: 36px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; border-radius: 8px; }
+.header-btn:active { background: var(--surface2); }
+
+/* Fixed bottom nav */
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  height: var(--nav-h);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  z-index: 200;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 8px 4px 10px;
+  transition: color 0.15s;
+}
+.nav-item .nav-icon  { font-size: 22px; line-height: 1; }
+.nav-item.active     { color: var(--text); }
+.nav-item.add-btn .nav-icon-wrap {
+  width: 44px; height: 44px; background: var(--accent); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 26px; font-weight: 300; line-height: 1;
+}
+
+/* Scrollable content area */
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+
+/* ─────────────────────────────────────────
+   HOME SCREEN
+───────────────────────────────────────── */
+
+.home-greeting   { padding: 20px 16px 8px; }
+.home-greeting h2 { font-size: 22px; font-weight: 700; }
+.home-greeting p  { font-size: 14px; color: var(--text2); margin-top: 2px; }
+
+/* Low-stock alert card */
+.low-stock-card         { background: var(--surface); border-radius: var(--radius); margin: 0 16px 12px; box-shadow: var(--shadow); overflow: hidden; }
+.low-stock-header       { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.low-stock-header h3    { font-size: 15px; font-weight: 600; }
+.badge-count            { background: var(--red); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+.low-stock-item         { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--border); }
+.low-stock-item-left    { display: flex; align-items: center; gap: 10px; }
+.low-stock-item-left span { font-size: 14px; font-weight: 500; }
+.low-stock-qty          { font-size: 13px; color: var(--red); font-weight: 500; }
+
+/* Overview stats grid */
+.overview-card          { background: var(--surface); border-radius: var(--radius); margin: 0 16px 12px; box-shadow: var(--shadow); padding: 16px; }
+.overview-card h3       { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.overview-grid          { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.overview-stat          { display: flex; flex-direction: column; gap: 2px; }
+.overview-stat .stat-icon  { font-size: 20px; }
+.overview-stat .stat-val   { font-size: 22px; font-weight: 700; }
+.overview-stat .stat-label { font-size: 12px; color: var(--text2); }
+
+/* Generate Order List CTA */
+.order-list-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 16px 16px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 15px; font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  width: calc(100% - 32px);
+}
+.order-list-btn:active { background: var(--surface2); }
+
+
+/* ─────────────────────────────────────────
+   INVENTORY SCREEN
+───────────────────────────────────────── */
+
+/* Search bar */
+.search-bar   { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.search-input { flex: 1; height: 36px; border: none; background: var(--surface2); border-radius: 10px; padding: 0 12px; font-size: 15px; outline: none; }
+
+/* Category filter tabs */
+.tabs                    { display: flex; gap: 0; padding: 10px 16px 0; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab        { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; border: none; background: none; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+.tab.active { background: var(--accent); color: #fff; }
+
+/* Item list container */
+.item-list { padding: 10px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Individual item card */
+.item-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Item card — left: icon */
+.item-icon { font-size: 26px; flex-shrink: 0; width: 36px; text-align: center; }
+
+/* Item card — centre: name / category / PAR */
+.item-info    { flex: 1; min-width: 0; overflow: hidden; }
+.item-name    { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-cat     { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.par-edit-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.par-label    { font-size: 11px; color: var(--text3); }
+.par-value    { font-size: 11px; color: var(--text2); font-weight: 500; cursor: pointer; text-decoration: underline dotted; }
+
+/* Item card — right: stock quantity + status badge */
+.item-stock-block { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 52px; }
+.item-qty {
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  padding: 4px 6px; border-radius: 6px; text-align: right;
+  transition: background 0.1s; line-height: 1.2;
+}
+.item-qty:active { background: var(--surface2); }
+
+/* Stock status badges */
+.status-badge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.status-ok    { background: var(--badge-ok);   color: var(--badge-ok-text); }
+.status-low   { background: var(--badge-low);  color: var(--badge-low-text); }
+.status-over  { background: var(--badge-over); color: var(--badge-over-text); }
+
+/* Item card — far right: +/- control buttons */
+.item-controls { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.ctrl-btn {
+  width: 36px; height: 36px; border-radius: 10px; border: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 400; cursor: pointer;
+  flex-shrink: 0;
+  user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+.ctrl-btn:active { transform: scale(0.88); }
+.btn-add { background: #e8f5e9; color: var(--green); }
+.btn-rem { background: #ffebee; color: var(--red); }
+
+
+/* ─────────────────────────────────────────
+   EMPTY STATE
+───────────────────────────────────────── */
+
+.empty-state           { text-align: center; padding: 60px 32px; color: var(--text2); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state h3        { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.empty-state p         { font-size: 14px; }
+
+
+/* ─────────────────────────────────────────
+   HISTORY SCREEN
+───────────────────────────────────────── */
+
+.history-group  { padding: 8px 16px 0; }
+.history-date   { font-size: 13px; font-weight: 600; color: var(--text2); padding: 8px 0 4px; }
+.history-item   { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.history-icon   { font-size: 22px; flex-shrink: 0; }
+.history-info   { flex: 1; min-width: 0; }
+.history-name   { font-size: 14px; font-weight: 600; }
+.history-detail { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.history-right  { flex-shrink: 0; text-align: right; }
+.history-delta  { font-size: 14px; font-weight: 700; }
+.history-time   { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.delta-pos { color: var(--green); }
+.delta-neg { color: var(--red); }
+.delta-set { color: var(--blue); }
+
+
+/* ─────────────────────────────────────────
+   SETTINGS SCREEN
+───────────────────────────────────────── */
+
+.settings-section   { padding: 16px 16px 0; }
+.settings-label     { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.settings-group     { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px; }
+.settings-row       { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.settings-row:last-child { border-bottom: none; }
+.settings-row-label { font-size: 15px; }
+.settings-row-value { font-size: 15px; color: var(--text2); display: flex; align-items: center; gap: 6px; }
+
+/* Toggle switch */
+.toggle { width: 44px; height: 26px; background: #ccc; border-radius: 13px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.toggle.on { background: var(--green); }
+.toggle::after { content: ''; position: absolute; width: 22px; height: 22px; background: #fff; border-radius: 11px; top: 2px; left: 2px; transition: left 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.toggle.on::after { left: 20px; }
+
+
+/* ─────────────────────────────────────────
+   MODALS
+───────────────────────────────────────── */
+
+/* Overlay backdrop */
+.modal-overlay      { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 500; display: none; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+
+/* Sheet panel */
+.modal { background: var(--surface); border-radius: 24px 24px 0 0; width: 100%; max-width: 430px; padding: 20px 20px 32px; animation: slideUp 0.25s ease; max-height: 90vh; overflow-y: auto; }
+@keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* Handle, title, subtitle */
+.modal-handle   { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title    { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.modal-subtitle { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+
+/* Form elements */
+.form-group  { margin-bottom: 16px; }
+.form-label  { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-input  { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font-size: 15px; outline: none; background: var(--surface); color: var(--text); transition: border-color 0.15s; }
+.form-input:focus { border-color: var(--accent); }
+.form-select { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font-size: 15px; outline: none; background: var(--surface); color: var(--text); appearance: none; }
+.form-row    { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+
+/* Buttons */
+.btn-primary         { width: 100%; height: 50px; background: var(--accent); color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: opacity 0.15s; }
+.btn-primary:active  { opacity: 0.8; }
+.btn-secondary       { width: 100%; height: 50px; background: var(--surface2); color: var(--text); border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+.btn-danger          { width: 100%; height: 50px; background: #ffebee; color: var(--red); border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+.btn-danger:active   { opacity: 0.8; }
+
+
+/* ─────────────────────────────────────────
+   TOAST NOTIFICATION
+───────────────────────────────────────── */
+
+#toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: #1a1a1a;
+  color: #fff;
+  border-radius: 24px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 999;
+  pointer-events: none;
+  max-width: calc(100% - 32px);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+#toast-undo {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.45);
+  color: #fff;
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+
+/* ─────────────────────────────────────────
+   ORDER LIST MODAL
+───────────────────────────────────────── */
+
+.order-item            { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.order-item:last-child { border-bottom: none; }
+.order-item-left       { display: flex; align-items: center; gap: 10px; }
+.order-item-name       { font-size: 14px; font-weight: 600; }
+.order-item-sub        { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.order-item-right      { text-align: right; flex-shrink: 0; }
+.order-needed          { font-size: 16px; font-weight: 700; color: var(--red); }
+.order-detail          { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     PIN LOGIN SCREEN
+     Shown before the app loads. Hidden once
+     the user authenticates successfully.
+════════════════════════════════════════ -->
+<div id="pin-screen" class="active">
+  <div class="pin-logo">🍸</div>
+  <div class="pin-app-name">BarStock</div>
+  <div class="pin-tagline">Bar inventory management</div>
+  <div class="pin-label" id="pin-label">Enter your PIN</div>
+
+  <!-- 4-dot progress indicator -->
+  <div class="pin-dots">
+    <div class="pin-dot" id="dot-0"></div>
+    <div class="pin-dot" id="dot-1"></div>
+    <div class="pin-dot" id="dot-2"></div>
+    <div class="pin-dot" id="dot-3"></div>
+  </div>
+
+  <!-- Numeric keypad (3×4 grid; empty cell at bottom-left) -->
+  <div class="pin-keypad">
+    <button class="pin-key" onclick="pinKey('1')">1</button>
+    <button class="pin-key" onclick="pinKey('2')">2</button>
+    <button class="pin-key" onclick="pinKey('3')">3</button>
+    <button class="pin-key" onclick="pinKey('4')">4</button>
+    <button class="pin-key" onclick="pinKey('5')">5</button>
+    <button class="pin-key" onclick="pinKey('6')">6</button>
+    <button class="pin-key" onclick="pinKey('7')">7</button>
+    <button class="pin-key" onclick="pinKey('8')">8</button>
+    <button class="pin-key" onclick="pinKey('9')">9</button>
+    <button class="pin-key key-empty" disabled></button>
+    <button class="pin-key" onclick="pinKey('0')">0</button>
+    <button class="pin-key key-del" onclick="pinDel()">⌫</button>
+  </div>
+
+  <div class="pin-error-msg" id="pin-error"></div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     APP WRAPPER
+     Revealed (class="active") only after
+     a successful PIN authentication.
+════════════════════════════════════════ -->
+<div id="app">
+
+
+  <!-- ── HOME SCREEN ───────────────────── -->
+  <div id="screen-home" class="screen active">
+    <div class="header">
+      <button class="header-btn">☰</button>
+      <span class="header-title">Dashboard</span>
+      <button class="header-btn">🔔</button>
+    </div>
+    <div class="scroll">
+
+      <!-- Greeting -->
+      <div class="home-greeting">
+        <h2 id="home-greeting-name">Good morning, Alex</h2>
+        <p>Here's your stock at a glance.</p>
+      </div>
+
+      <!-- Low-stock alert list -->
+      <div class="low-stock-card">
+        <div class="low-stock-header">
+          <h3>Low stock</h3>
+          <span class="badge-count" id="low-stock-count">0</span>
+        </div>
+        <div id="low-stock-list"></div>
+      </div>
+
+      <!-- Overview stats (4-cell grid) -->
+      <div class="overview-card">
+        <h3>Overview</h3>
+        <div class="overview-grid">
+          <div class="overview-stat">
+            <span class="stat-icon">📦</span>
+            <span class="stat-val" id="stat-total">0</span>
+            <span class="stat-label">Total Items</span>
+          </div>
+          <div class="overview-stat">
+            <span class="stat-icon">⚠️</span>
+            <span class="stat-val" id="stat-out">0</span>
+            <span class="stat-label">Out of Stock</span>
+          </div>
+          <div class="overview-stat">
+            <span class="stat-icon">🔁</span>
+            <span class="stat-val" id="stat-reorder">0</span>
+            <span class="stat-label">To Reorder</span>
+          </div>
+          <div class="overview-stat">
+            <span class="stat-icon">🕐</span>
+            <span class="stat-val" id="stat-lastcount">—</span>
+            <span class="stat-label">Last Count</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="order-list-btn" onclick="openOrderModal()">📋 Generate Order List</button>
+
+    </div>
+  </div><!-- /screen-home -->
+
+
+  <!-- ── INVENTORY SCREEN ──────────────── -->
+  <div id="screen-inventory" class="screen">
+    <div class="header">
+      <button class="header-btn">☰</button>
+      <span class="header-title">Inventory</span>
+      <button class="header-btn" id="edit-mode-btn" onclick="toggleEditMode()">⚙️</button>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" id="search-input" placeholder="Search items…" oninput="renderItems()">
+    </div>
+    <!-- Category tabs — rendered by renderTabs() -->
+    <div class="tabs" id="tabs-bar"></div>
+    <div class="scroll">
+      <!-- Item cards — rendered by renderItems() -->
+      <div class="item-list" id="item-list"></div>
+    </div>
+  </div><!-- /screen-inventory -->
+
+
+  <!-- ── HISTORY SCREEN ────────────────── -->
+  <div id="screen-history" class="screen">
+    <div class="header">
+      <button class="header-btn">☰</button>
+      <span class="header-title">History</span>
+      <button class="header-btn" onclick="clearHistory()">🗑</button>
+    </div>
+    <div class="scroll">
+      <!-- History entries — rendered by renderHistory() -->
+      <div id="history-list" style="padding:10px 0 10px;"></div>
+    </div>
+  </div><!-- /screen-history -->
+
+
+  <!-- ── SETTINGS SCREEN ───────────────── -->
+  <div id="screen-settings" class="screen">
+    <div class="header">
+      <button class="header-btn">☰</button>
+      <span class="header-title">Settings</span>
+      <button class="header-btn"></button>
+    </div>
+    <div class="scroll" style="padding-bottom:20px;">
+
+      <!-- General section -->
+      <div class="settings-section">
+        <div class="settings-label">General</div>
+        <div class="settings-group">
+          <div class="settings-row">
+            <span class="settings-row-label">Units</span>
+            <span class="settings-row-value">Bottle (700ml) ›</span>
+          </div>
+          <div class="settings-row" onclick="toggleAlert('par')">
+            <span class="settings-row-label">Par Level Alert</span>
+            <div class="toggle on" id="toggle-par"></div>
+          </div>
+          <div class="settings-row" onclick="toggleAlert('low')">
+            <span class="settings-row-label">Low Stock Alert</span>
+            <div class="toggle on" id="toggle-low"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Account section -->
+      <div class="settings-section">
+        <div class="settings-label">Account</div>
+        <div class="settings-group">
+          <div class="settings-row" onclick="openChangeUsername()">
+            <span class="settings-row-label">User Name</span>
+            <span class="settings-row-value" id="settings-username">Alex ›</span>
+          </div>
+          <div class="settings-row" onclick="openChangePIN()">
+            <span class="settings-row-label">Change PIN</span>
+            <span class="settings-row-value">›</span>
+          </div>
+          <div class="settings-row" onclick="doLogout()">
+            <span class="settings-row-label" style="color:var(--red)">Logout</span>
+            <span class="settings-row-value">›</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data section -->
+      <div class="settings-section">
+        <div class="settings-label">Data</div>
+        <div class="settings-group">
+          <div class="settings-row" onclick="exportData()">
+            <span class="settings-row-label">Export Data</span>
+            <span class="settings-row-value">CSV ›</span>
+          </div>
+          <div class="settings-row" onclick="if(confirm('Reset all data?')){resetData();}">
+            <span class="settings-row-label" style="color:var(--red)">Reset All Data</span>
+            <span class="settings-row-value">›</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /screen-settings -->
+
+
+  <!-- ── BOTTOM NAVIGATION BAR ─────────── -->
+  <nav class="nav">
+    <button class="nav-item active" id="nav-home" onclick="showScreen('home')">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" id="nav-inventory" onclick="showScreen('inventory')">
+      <span class="nav-icon">📋</span>
+      <span>Inventory</span>
+    </button>
+    <button class="nav-item add-btn" onclick="openAddModal()">
+      <span class="nav-icon-wrap">+</span>
+      <span></span>
+    </button>
+    <button class="nav-item" id="nav-history" onclick="showScreen('history')">
+      <span class="nav-icon">📝</span>
+      <span>History</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="showScreen('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+
+  <!-- ── TOAST NOTIFICATION ────────────── -->
+  <div id="toast">
+    <span id="toast-msg">Stock updated</span>
+    <button id="toast-undo" onclick="undoLastAction()">Undo</button>
+  </div>
+
+
+  <!-- ════════════════════════════════════
+       MODALS
+  ════════════════════════════════════ -->
+
+  <!-- Add Item -->
+  <div class="modal-overlay" id="modal-add">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Add Item</div>
+      <div class="modal-subtitle">Add a new item to inventory</div>
+      <div class="form-group">
+        <label class="form-label">Item Name</label>
+        <input class="form-input" id="add-name" placeholder="e.g. Tanqueray Gin">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="add-cat1" onchange="updateCat2()">
+            <option value="Spirits">Spirits</option>
+            <option value="Wine">Wine</option>
+            <option value="Beer">Beer</option>
+            <option value="Mixer">Mixer</option>
+            <option value="Garnish">Garnish</option>
+            <option value="Tools">Tools</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sub-category</label>
+          <select class="form-select" id="add-cat2"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Current Stock</label>
+          <input class="form-input" id="add-stock" type="number" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">PAR Level</label>
+          <input class="form-input" id="add-par" type="number" min="0" value="6">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit</label>
+        <select class="form-select" id="add-unit">
+          <option>Bottle (700ml)</option>
+          <option>Bottle (1L)</option>
+          <option>Can</option>
+          <option>Litre</option>
+          <option>Kg</option>
+          <option>Piece</option>
+        </select>
+      </div>
+      <button class="btn-primary"   onclick="addItem()">Add Item</button>
+      <button class="btn-secondary" onclick="closeModal('modal-add')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Inline Quantity / Set Stock -->
+  <div class="modal-overlay" id="modal-inline-qty">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title"    id="inline-qty-title">Set Stock</div>
+      <div class="modal-subtitle" id="inline-qty-sub"></div>
+      <div class="form-group">
+        <label class="form-label">New Quantity</label>
+        <input class="form-input" id="inline-qty-input" type="number" min="0" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reason (optional)</label>
+        <input class="form-input" id="inline-qty-reason" placeholder="e.g. Stock count">
+      </div>
+      <button class="btn-primary"   onclick="confirmInlineQty()">Save</button>
+      <button class="btn-secondary" onclick="closeModal('modal-inline-qty')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- PAR Level Edit -->
+  <div class="modal-overlay" id="modal-par">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title"    id="par-modal-title">Edit PAR Level</div>
+      <div class="modal-subtitle" id="par-modal-sub"></div>
+      <div class="form-group">
+        <label class="form-label">PAR Level (reorder threshold)</label>
+        <input class="form-input" id="par-input" type="number" min="0" inputmode="decimal">
+      </div>
+      <button class="btn-primary"   onclick="confirmPar()">Save PAR</button>
+      <button class="btn-secondary" onclick="closeModal('modal-par')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Order List -->
+  <div class="modal-overlay" id="modal-order">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Order List</div>
+      <div class="modal-subtitle" id="order-modal-sub"></div>
+      <div id="order-modal-list"></div>
+      <button class="btn-primary"   onclick="exportOrderList()" style="margin-top:16px;">Export as CSV</button>
+      <button class="btn-secondary" onclick="closeModal('modal-order')">Close</button>
+    </div>
+  </div>
+
+  <!-- Change Username -->
+  <div class="modal-overlay" id="modal-username">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Change User Name</div>
+      <div class="modal-subtitle">This name appears in all history logs</div>
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input class="form-input" id="username-input" type="text" placeholder="e.g. Alex">
+      </div>
+      <button class="btn-primary"   onclick="confirmUsername()">Save</button>
+      <button class="btn-secondary" onclick="closeModal('modal-username')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Change PIN -->
+  <div class="modal-overlay" id="modal-change-pin">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Change PIN</div>
+      <div class="modal-subtitle">Enter your current PIN, then set a new one</div>
+      <div class="form-group">
+        <label class="form-label">Current PIN</label>
+        <input class="form-input" id="pin-current" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+      </div>
+      <div class="form-group">
+        <label class="form-label">New PIN (4 digits)</label>
+        <input class="form-input" id="pin-new" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm New PIN</label>
+        <input class="form-input" id="pin-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+      </div>
+      <button class="btn-primary"   onclick="confirmChangePIN()">Save PIN</button>
+      <button class="btn-secondary" onclick="closeModal('modal-change-pin')">Cancel</button>
+    </div>
+  </div>
+
+
+</div><!-- /app -->
+
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   PIN LOGIN SYSTEM
+   Wrapper layer — completely separate from inventory logic.
+   Controls access to #app via sessionStorage.
+═══════════════════════════════════════════════════════════════ */
+
+const PIN_KEY     = 'barstock_pin';
+const SESSION_KEY = 'barstock_session';
+const DEFAULT_PIN = '1234';
+
+// Tracks digits entered so far on the keypad
+let pinBuffer = '';
+let pinMode = 'login'; // 'login'
+
+// -- Storage helpers --
+
+function getStoredPIN() {
+  return localStorage.getItem(PIN_KEY) || DEFAULT_PIN;
+}
+
+function isSessionActive() {
+  return sessionStorage.getItem(SESSION_KEY) === '1';
+}
+
+function startSession() {
+  sessionStorage.setItem(SESSION_KEY, '1');
+}
+
+function endSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
+// -- Keypad input --
+
+function pinKey(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  if (pinBuffer.length === 4) {
+    setTimeout(checkPIN, 80); // brief delay so last dot fills before checking
+  }
+}
+
+function pinDel() {
+  if (pinBuffer.length === 0) return;
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots();
+  clearPinError();
+}
+
+// -- Dot indicator --
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('dot-' + i);
+    dot.classList.toggle('filled', i < pinBuffer.length);
+    dot.classList.remove('error');
+  }
+}
+
+function clearPinError() {
+  document.getElementById('pin-error').textContent = '';
+}
+
+// -- PIN verification --
+
+function checkPIN() {
+  if (pinBuffer === getStoredPIN()) {
+    startSession();
+    enterApp();
+  } else {
+    // Flash dots red
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('dot-' + i).classList.add('error');
+    }
+    document.getElementById('pin-error').textContent = 'Incorrect PIN. Try again.';
+    pinBuffer = '';
+    setTimeout(() => { updatePinDots(); }, 600);
+  }
+}
+
+// -- Session transitions --
+
+function enterApp() {
+  document.getElementById('pin-screen').classList.remove('active');
+  document.getElementById('app').classList.add('active');
+  pinBuffer = '';
+  updatePinDots();
+  clearPinError();
+  renderHome();
+  renderItems();
+}
+
+function doLogout() {
+  if (!confirm('Log out of BarStock?')) return;
+  endSession();
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('pin-screen').classList.add('active');
+  document.getElementById('pin-label').textContent = 'Enter your PIN';
+  pinBuffer = '';
+  updatePinDots();
+  clearPinError();
+}
+
+// -- Change PIN (from Settings) --
+
+function openChangePIN() {
+  document.getElementById('pin-current').value = '';
+  document.getElementById('pin-new').value     = '';
+  document.getElementById('pin-confirm').value = '';
+  openModal('modal-change-pin');
+  setTimeout(() => document.getElementById('pin-current').focus(), 300);
+}
+
+function confirmChangePIN() {
+  const current = document.getElementById('pin-current').value.trim();
+  const newPin  = document.getElementById('pin-new').value.trim();
+  const confirm = document.getElementById('pin-confirm').value.trim();
+
+  if (current !== getStoredPIN())   { alert('Current PIN is incorrect.'); return; }
+  if (!/^\d{4}$/.test(newPin))      { alert('New PIN must be exactly 4 digits.'); return; }
+  if (newPin !== confirm)            { alert('PINs do not match.'); return; }
+
+  localStorage.setItem(PIN_KEY, newPin);
+  closeModal('modal-change-pin');
+  showToast('PIN updated successfully');
+}
+
+// -- Boot: skip login if session already active --
+// Called from init() after DOMContentLoaded and all state is ready.
+function boot() {
+  if (isSessionActive()) {
+    enterApp();
+  }
+  // else: pin-screen is already shown (active class set in HTML)
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CONSTANTS & LOOKUP MAPS
+═══════════════════════════════════════════════════════════════ */
+
+// Level-2 subcategories for each level-1 category
+const CAT2_MAP = {
+  Spirits: ['Gin','Vodka','Tequila','Rum','Whiskey','Brandy'],
+  Wine:    ['Red Wine','White Wine','Sparkling','Rosé'],
+  Beer:    ['Beer','Craft Beer','Lager'],
+  Mixer:   ['Soda','Tonic','Juice','Syrup','Water'],
+  Garnish: ['Lemon','Lime','Mint','Olive','Orange Peel','Cherry'],
+  Tools:   ['Shaker','Jigger','Knife','Other'],
+};
+
+// Emoji icon per subcategory (falls back to category, then generic box)
+const ICON_MAP = {
+  // Spirits
+  Gin:'🍸', Vodka:'🥃', Tequila:'🌵', Rum:'🏝️', Whiskey:'🪵', Brandy:'🍷',
+  // Wine
+  'Red Wine':'🍷', 'White Wine':'🥂', 'Sparkling':'🍾', 'Rosé':'🌸',
+  // Beer
+  Beer:'🍺', 'Craft Beer':'🍺', Lager:'🍺',
+  // Mixer
+  Soda:'🥤', Tonic:'🫧', Juice:'🧃', Syrup:'🫙', Water:'💧',
+  // Garnish
+  Lemon:'🍋', Lime:'🍋', Mint:'🌿', Olive:'🫒', 'Orange Peel':'🍊', Cherry:'🍒',
+  // Tools
+  Shaker:'🍶', Jigger:'🧪', Knife:'🔪', Other:'🔧',
+};
+
+// Category tab order (first entry = "All")
+const CATS = ['All','Spirits','Wine','Beer','Mixer','Garnish','Tools'];
+
+
+/* ═══════════════════════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════════════════════ */
+
+let USERNAME = 'Alex';
+
+let items   = [];   // array of item objects
+let history = [];   // array of log entries (newest first)
+
+let activeTab       = 'All';  // currently selected category tab
+let inlineQtyItemId = null;   // item being edited in qty modal
+let parEditItemId   = null;   // item being edited in PAR modal
+
+let alerts = { par: true, low: true }; // notification toggle state
+
+// Undo system — stores the previous stock value of the last changed item
+let undoSnapshot = null;   // { itemId, prevStock }
+let toastTimer   = null;   // setTimeout handle for auto-dismiss
+
+// ADD BELOW: edit mode state
+let isEditMode = false;
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SEED DATA
+   Pre-populated demo items shown on first load.
+═══════════════════════════════════════════════════════════════ */
+
+function seedData() {
+  items = [
+    { id:uid(), name:'Gin',         categoryLevel1:'Spirits',  categoryLevel2:'Gin',      stock:2,   par:6,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Vodka',       categoryLevel1:'Spirits',  categoryLevel2:'Vodka',    stock:6,   par:6,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Rum White',   categoryLevel1:'Spirits',  categoryLevel2:'Rum',      stock:4,   par:6,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Rum Dark',    categoryLevel1:'Spirits',  categoryLevel2:'Rum',      stock:2,   par:4,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Tequila',     categoryLevel1:'Spirits',  categoryLevel2:'Tequila',  stock:5,   par:4,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Whiskey',     categoryLevel1:'Spirits',  categoryLevel2:'Whiskey',  stock:7,   par:4,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Lime Juice',  categoryLevel1:'Mixer',    categoryLevel2:'Juice',    stock:0.5, par:3,  unit:'Litre',          updatedAt:Date.now() },
+    { id:uid(), name:'Tonic Water', categoryLevel1:'Mixer',    categoryLevel2:'Tonic',    stock:3,   par:8,  unit:'Bottle (700ml)', updatedAt:Date.now() },
+    { id:uid(), name:'Lemon',       categoryLevel1:'Garnish',  categoryLevel2:'Lemon',    stock:12,  par:10, unit:'Piece',          updatedAt:Date.now() },
+    { id:uid(), name:'Mint',        categoryLevel1:'Garnish',  categoryLevel2:'Mint',     stock:3,   par:5,  unit:'Piece',          updatedAt:Date.now() },
+  ];
+  history = [
+    { id:uid(), itemId:items[0].id, itemName:'Gin',        icon:getIcon(items[0]), user:USERNAME, action:'remove', delta:-1,   reason:'Service', ts:Date.now()-3600000 },
+    { id:uid(), itemId:items[6].id, itemName:'Lime Juice', icon:getIcon(items[6]), user:USERNAME, action:'remove', delta:-0.5, reason:'Service', ts:Date.now()-7200000 },
+  ];
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════════ */
+
+/** Returns a short random ID string */
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+/** Returns the emoji icon for an item, checking sub- then top-category */
+function getIcon(item) {
+  return ICON_MAP[item.categoryLevel2] || ICON_MAP[item.categoryLevel1] || '📦';
+}
+
+/** Derives stock status: 'low' | 'ok' | 'over' */
+function getStatus(item) {
+  if (item.stock <= 0)              return 'low';
+  if (item.stock <= item.par)       return 'low';
+  if (item.stock > item.par * 1.5)  return 'over';
+  return 'ok';
+}
+
+/** Human-readable status label */
+function statusLabel(s) { return s === 'ok' ? 'OK' : s === 'low' ? 'LOW' : 'OVER'; }
+
+/** CSS class name for status badge */
+function statusClass(s) { return 'status-' + s; }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST + UNDO
+═══════════════════════════════════════════════════════════════ */
+
+/**
+ * Shows a dismissing toast message.
+ * Passing itemId + prevStock enables the Undo button for that change.
+ */
+function showToast(msg, itemId, prevStock) {
+  undoSnapshot = (itemId !== undefined && prevStock !== undefined)
+    ? { itemId, prevStock } : null;
+
+  document.getElementById('toast-msg').textContent  = msg;
+  document.getElementById('toast-undo').style.display = undoSnapshot ? 'inline-block' : 'none';
+
+  if (toastTimer) clearTimeout(toastTimer);
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => { toast.classList.remove('show'); undoSnapshot = null; }, 3500);
+}
+
+/** Reverts the last stock change stored in undoSnapshot */
+function undoLastAction() {
+  if (!undoSnapshot) return;
+  const item = items.find(i => i.id === undoSnapshot.itemId);
+  if (!item) return;
+  item.stock      = undoSnapshot.prevStock;
+  item.updatedAt  = Date.now();
+  // Remove the most recent history entry for this item
+  const idx = history.findIndex(h => h.itemId === undoSnapshot.itemId);
+  if (idx !== -1) history.splice(idx, 1);
+  undoSnapshot = null;
+  document.getElementById('toast').classList.remove('show');
+  renderItems();
+  renderHome();
+  showToast('Undone ✓');
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════════════════ */
+
+/** Activates the named screen and its nav tab; triggers its render. */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('screen-' + name).classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+
+  if (name === 'inventory') renderItems();
+  if (name === 'home')      renderHome();
+  if (name === 'history')   renderHistory();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   HOME SCREEN
+═══════════════════════════════════════════════════════════════ */
+
+/** Re-renders all dynamic content on the Home screen. */
+function renderHome() {
+  // Time-of-day greeting
+  const hr    = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('home-greeting-name').textContent = `${greet}, ${USERNAME}`;
+
+  // Low-stock alert list
+  const low = items.filter(i => getStatus(i) === 'low');
+  document.getElementById('low-stock-count').textContent = low.length;
+  const ll = document.getElementById('low-stock-list');
+  ll.innerHTML = low.length === 0
+    ? '<div style="padding:14px 16px;font-size:14px;color:var(--text2);">All stock levels OK ✓</div>'
+    : low.map(i => `
+        <div class="low-stock-item">
+          <div class="low-stock-item-left"><span>${getIcon(i)}</span><span>${i.name}</span></div>
+          <span class="low-stock-qty">${i.stock} ${i.unit.split(' ')[0].toLowerCase()}s left</span>
+        </div>`).join('');
+
+  // Overview stats
+  document.getElementById('stat-total').textContent   = items.length;
+  document.getElementById('stat-out').textContent     = items.filter(i => i.stock <= 0).length;
+  document.getElementById('stat-reorder').textContent = low.length;
+
+  // Last activity timestamp
+  const lastH = history[0];
+  document.getElementById('stat-lastcount').textContent = lastH ? timeSince(lastH.ts) : '—';
+}
+
+/** Converts a Unix timestamp to a human-readable relative string */
+function timeSince(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60)    return 'just now';
+  if (s < 3600)  return Math.floor(s / 60)   + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600)  + 'h ago';
+  return               Math.floor(s / 86400) + 'd ago';
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ORDER LIST
+═══════════════════════════════════════════════════════════════ */
+
+/** Opens the Order List modal, populated with items below PAR. */
+function openOrderModal() {
+  // Sort by urgency: lowest stock-to-PAR ratio first
+  const below = items.filter(i => i.stock < i.par).sort((a,b) => (a.stock/a.par)-(b.stock/b.par));
+
+  document.getElementById('order-modal-sub').textContent = below.length === 0
+    ? 'All items are at or above PAR level.'
+    : `${below.length} item${below.length > 1 ? 's' : ''} below PAR`;
+
+  document.getElementById('order-modal-list').innerHTML = below.length === 0
+    ? '<div style="text-align:center;padding:24px 0;font-size:36px;">✅</div>'
+    : below.map(i => {
+        const need = parseFloat((i.par - i.stock).toFixed(2));
+        return `<div class="order-item">
+          <div class="order-item-left">
+            <span style="font-size:22px;">${getIcon(i)}</span>
+            <div>
+              <div class="order-item-name">${i.name}</div>
+              <div class="order-item-sub">${i.categoryLevel1} · ${i.unit}</div>
+            </div>
+          </div>
+          <div class="order-item-right">
+            <div class="order-needed">Need ${need}</div>
+            <div class="order-detail">Have ${i.stock} / PAR ${i.par}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+  openModal('modal-order');
+}
+
+/** Downloads the order list as a CSV file. */
+function exportOrderList() {
+  const below = items.filter(i => i.stock < i.par);
+  if (!below.length) { showToast('Nothing to order'); return; }
+
+  const rows = ['Item,Category,Current Stock,PAR,Need to Order,Unit'];
+  below.forEach(i => {
+    const need = parseFloat((i.par - i.stock).toFixed(2));
+    rows.push(`"${i.name}","${i.categoryLevel1}",${i.stock},${i.par},${need},"${i.unit}"`);
+  });
+
+  const a = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([rows.join('\n')], { type:'text/csv' }));
+  a.download = 'barstock-order.csv';
+  a.click();
+  showToast('Order list exported');
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CATEGORY TABS
+═══════════════════════════════════════════════════════════════ */
+
+/** Re-renders the horizontal category tab bar with per-category counts. */
+function renderTabs() {
+  // Build count map; initialise known categories at 0
+  const counts = { All: items.length };
+  CATS.slice(1).forEach(c => { counts[c] = 0; });
+  items.forEach(i => {
+    if (counts[i.categoryLevel1] !== undefined) counts[i.categoryLevel1]++;
+    else counts[i.categoryLevel1] = 1;
+  });
+
+  document.getElementById('tabs-bar').innerHTML = CATS.map(c =>
+    `<button class="tab ${activeTab === c ? 'active' : ''}" onclick="setTab('${c}')">${c} ${counts[c]||0}</button>`
+  ).join('');
+}
+
+/** Sets the active category tab and refreshes the item list. */
+function setTab(cat) {
+  activeTab = cat;
+  renderTabs();
+  renderItems();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ITEM LIST (INVENTORY SCREEN)
+═══════════════════════════════════════════════════════════════ */
+
+/** Re-renders tabs and the filtered list of item cards. */
+function renderItems() {
+  renderTabs();
+
+  const query    = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const list     = document.getElementById('item-list');
+  const filtered = items.filter(i => {
+    const matchTab    = activeTab === 'All' || i.categoryLevel1 === activeTab;
+    const matchSearch = !query
+      || i.name.toLowerCase().includes(query)
+      || i.categoryLevel2.toLowerCase().includes(query);
+    return matchTab && matchSearch;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><h3>No items found</h3><p>Try a different category or search term.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(item => {
+    const st = getStatus(item);
+    return `<div class="item-card" data-id="${item.id}" style="position:relative;${isEditMode ? 'background:#fff5f5;' : ''}">
+      <div class="item-icon">${getIcon(item)}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-cat">${item.categoryLevel1}</div>
+        <div class="par-edit-row">
+          <span class="par-label">PAR:</span>
+          <span class="par-value" onclick="openParModal('${item.id}')">${item.par}</span>
+        </div>
+      </div>
+      <div class="item-stock-block">
+        <div class="item-qty" onclick="openInlineQty('${item.id}')">${item.stock}</div>
+        <span class="status-badge ${statusClass(st)}">${statusLabel(st)}</span>
+      </div>
+      <div class="item-controls">
+        <button class="ctrl-btn btn-add"
+          onmousedown="holdStart(event,'${item.id}',1)"
+          ontouchstart="holdStart(event,'${item.id}',1)"
+          onmouseup="holdEnd()" onmouseleave="holdEnd()"
+          ontouchend="holdEnd()" ontouchcancel="holdEnd()">+</button>
+        <button class="ctrl-btn btn-rem"
+          onmousedown="holdStart(event,'${item.id}',-1)"
+          ontouchstart="holdStart(event,'${item.id}',-1)"
+          onmouseup="holdEnd()" onmouseleave="holdEnd()"
+          ontouchend="holdEnd()" ontouchcancel="holdEnd()">−</button>
+      </div>
+      ${isEditMode ? `<button onclick="deleteItem('${item.id}')" style="position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;z-index:10;">×</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+
+// ADD BELOW: edit mode toggle and delete logic
+
+/** Toggles edit mode on/off and re-renders the item list to show/hide delete buttons. */
+function toggleEditMode() {
+  isEditMode = !isEditMode;
+  const btn = document.getElementById('edit-mode-btn');
+  if (btn) {
+    btn.style.background = isEditMode ? '#ffebee' : '';
+    btn.style.color      = isEditMode ? 'var(--red)' : '';
+    btn.style.borderRadius = isEditMode ? '8px' : '';
+  }
+  renderItems();
+}
+
+/** Confirms and deletes the item with the given id, then re-renders all affected views. */
+function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  logHistory(item, 'delete', 0, 'Item deleted');
+  items = items.filter(i => i.id !== id);
+  renderItems();
+  renderHome();
+  renderHistory();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PRESS-AND-HOLD ACCELERATION
+   Tap: +1/-1 immediately.
+   Hold: repeats at 300ms → 150ms → 70ms as hold duration grows.
+   Touch events take priority; ghost mouse events are suppressed.
+═══════════════════════════════════════════════════════════════ */
+
+const hold = {
+  active:    false,
+  itemId:    null,
+  delta:     0,
+  startTs:   0,
+  timer:     null,
+  fromTouch: false,
+};
+
+function holdStart(e, itemId, delta) {
+  if (e.type === 'touchstart') {
+    hold.fromTouch = true;
+    e.preventDefault(); // prevents scroll + ghost mouse events
+  } else {
+    if (hold.fromTouch) return; // suppress duplicate mouse event after touch
+  }
+  hold.active  = true;
+  hold.itemId  = itemId;
+  hold.delta   = delta;
+  hold.startTs = Date.now();
+  doAdjust(itemId, delta); // immediate first action
+  scheduleNext();
+}
+
+function holdEnd() {
+  hold.active = false;
+  if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
+  // Brief delay before resetting fromTouch to absorb any trailing mouse events
+  setTimeout(() => { hold.fromTouch = false; }, 400);
+}
+
+/** Schedules the next repeated adjustment, accelerating over time. */
+function scheduleNext() {
+  if (!hold.active) return;
+  const elapsed  = Date.now() - hold.startTs;
+  const interval = elapsed < 600 ? 300 : elapsed < 1200 ? 150 : 70;
+  hold.timer = setTimeout(() => {
+    if (!hold.active) return;
+    doAdjust(hold.itemId, hold.delta);
+    scheduleNext();
+  }, interval);
+}
+
+/**
+ * Applies a single stock delta to the item identified by id.
+ * Updates the DOM directly (no full re-render) for performance during rapid holds.
+ */
+function doAdjust(id, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  const prev = item.stock;
+  const next = Math.max(0, parseFloat((item.stock + delta).toFixed(2)));
+  if (next === item.stock && delta < 0) return; // already at zero
+
+  item.stock     = next;
+  item.updatedAt = Date.now();
+  logHistory(item, delta > 0 ? 'add' : 'remove', delta, '');
+  showToast(`${USERNAME} ${delta > 0 ? 'added to' : 'removed from'} ${item.name}`, id, prev);
+
+  // Surgical DOM update — avoids full list re-render during hold
+  const card = document.querySelector(`.item-card[data-id="${id}"]`);
+  if (card) {
+    const qEl = card.querySelector('.item-qty');
+    const bEl = card.querySelector('.status-badge');
+    if (qEl) qEl.textContent = item.stock;
+    if (bEl) {
+      const st = getStatus(item);
+      bEl.className   = 'status-badge ' + statusClass(st);
+      bEl.textContent = statusLabel(st);
+    }
+  }
+  renderHome();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ADD ITEM
+═══════════════════════════════════════════════════════════════ */
+
+/** Opens the Add Item modal with a clean form. */
+function openAddModal() {
+  updateCat2();
+  document.getElementById('add-name').value  = '';
+  document.getElementById('add-stock').value = '0';
+  document.getElementById('add-par').value   = '6';
+  openModal('modal-add');
+}
+
+/** Refreshes the sub-category <select> to match the selected level-1 category. */
+function updateCat2() {
+  const cat1 = document.getElementById('add-cat1').value;
+  document.getElementById('add-cat2').innerHTML =
+    (CAT2_MAP[cat1] || []).map(o => `<option value="${o}">${o}</option>`).join('');
+}
+
+/** Reads the Add Item form, creates the item, and navigates to its category tab. */
+function addItem() {
+  const name = document.getElementById('add-name').value.trim();
+  if (!name) { alert('Please enter an item name.'); return; }
+
+  const cat1  = document.getElementById('add-cat1').value;
+  const cat2  = document.getElementById('add-cat2').value;
+  const stock = parseFloat(document.getElementById('add-stock').value) || 0;
+  const par   = parseFloat(document.getElementById('add-par').value)   || 6;
+  const unit  = document.getElementById('add-unit').value;
+
+  const item = { id:uid(), name, categoryLevel1:cat1, categoryLevel2:cat2, stock, par, unit, updatedAt:Date.now() };
+  items.push(item);
+  logHistory(item, 'set', stock, 'Initial stock');
+
+  closeModal('modal-add');
+  showToast(`${name} added`);
+  showScreen('inventory');
+  setTab(cat1);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   INLINE QUANTITY EDIT
+   Tap the stock number on any item card to set it directly.
+═══════════════════════════════════════════════════════════════ */
+
+function openInlineQty(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  inlineQtyItemId = id;
+  document.getElementById('inline-qty-title').textContent = item.name;
+  document.getElementById('inline-qty-sub').textContent   = `Current: ${item.stock} ${item.unit}`;
+  document.getElementById('inline-qty-input').value       = item.stock;
+  document.getElementById('inline-qty-reason').value      = '';
+  openModal('modal-inline-qty');
+  setTimeout(() => document.getElementById('inline-qty-input').focus(), 300);
+}
+
+function confirmInlineQty() {
+  const item = items.find(i => i.id === inlineQtyItemId);
+  if (!item) return;
+
+  const val = parseFloat(document.getElementById('inline-qty-input').value);
+  if (isNaN(val) || val < 0) { alert('Enter a valid number.'); return; }
+
+  const reason = document.getElementById('inline-qty-reason').value.trim();
+  const prev   = item.stock;
+
+  logHistory(item, 'set', val, reason || 'Manual count');
+  item.stock     = val;
+  item.updatedAt = Date.now();
+
+  closeModal('modal-inline-qty');
+  showToast(`${USERNAME} set ${item.name} to ${val}`, item.id, prev);
+  renderItems();
+  renderHome();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PAR LEVEL EDIT
+   Tap the PAR value on any item card to change the reorder threshold.
+═══════════════════════════════════════════════════════════════ */
+
+function openParModal(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  parEditItemId = id;
+  document.getElementById('par-modal-title').textContent = `PAR — ${item.name}`;
+  document.getElementById('par-modal-sub').textContent   = `Current PAR: ${item.par} ${item.unit}`;
+  document.getElementById('par-input').value             = item.par;
+  openModal('modal-par');
+  setTimeout(() => document.getElementById('par-input').focus(), 300);
+}
+
+function confirmPar() {
+  const item = items.find(i => i.id === parEditItemId);
+  if (!item) return;
+
+  const val = parseFloat(document.getElementById('par-input').value);
+  if (isNaN(val) || val < 0) { alert('Enter a valid number.'); return; }
+
+  item.par = val;
+  closeModal('modal-par');
+  showToast(`PAR updated for ${item.name}`);
+  renderItems();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════════════════ */
+
+/** Prepends a history entry; trims to 200 entries maximum. */
+function logHistory(item, action, delta, reason) {
+  history.unshift({
+    id:       uid(),
+    itemId:   item.id,
+    itemName: item.name,
+    icon:     getIcon(item),
+    user:     USERNAME,
+    action,
+    delta,
+    reason:   reason || '',
+    ts:       Date.now(),
+  });
+  if (history.length > 200) history.length = 200;
+}
+
+/** Renders history entries grouped by calendar date. */
+function renderHistory() {
+  const list = document.getElementById('history-list');
+
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><h3>No history yet</h3><p>Adjustments will appear here.</p></div>';
+    return;
+  }
+
+  // Group entries by localised date string
+  const groups = {};
+  history.forEach(h => {
+    const key = new Date(h.ts).toLocaleDateString('en-AU', { weekday:'long', month:'long', day:'numeric' });
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(h);
+  });
+
+  let html = '';
+  Object.entries(groups).forEach(([date, entries]) => {
+    html += `<div class="history-group"><div class="history-date">${date}</div>`;
+    entries.forEach(h => {
+      const dStr       = h.action === 'set' ? `→${h.delta}` : (h.delta > 0 ? `+${h.delta}` : `${h.delta}`);
+      const dCls       = h.action === 'set' ? 'delta-set'   : h.delta > 0 ? 'delta-pos' : 'delta-neg';
+      const time       = new Date(h.ts).toLocaleTimeString('en-AU', { hour:'2-digit', minute:'2-digit' });
+      const reasonText = h.reason ? ` · ${h.reason}` : '';
+      html += `<div class="history-item">
+        <div class="history-icon">${h.icon}</div>
+        <div class="history-info">
+          <div class="history-name">${h.itemName}</div>
+          <div class="history-detail">${h.user} · ${h.action}${reasonText}</div>
+        </div>
+        <div class="history-right">
+          <div class="history-delta ${dCls}">${dStr}</div>
+          <div class="history-time">${time}</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function clearHistory() {
+  if (confirm('Clear all history?')) { history = []; renderHistory(); }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════════════════════ */
+
+function openChangeUsername() {
+  document.getElementById('username-input').value = USERNAME;
+  openModal('modal-username');
+  setTimeout(() => document.getElementById('username-input').focus(), 300);
+}
+
+function confirmUsername() {
+  const val = document.getElementById('username-input').value.trim();
+  if (!val) { alert('Name cannot be empty.'); return; }
+  USERNAME = val;
+  document.getElementById('settings-username').textContent = USERNAME + ' ›';
+  closeModal('modal-username');
+  renderHome();
+  showToast(`Name changed to ${USERNAME}`);
+}
+
+function toggleAlert(key) {
+  alerts[key] = !alerts[key];
+  document.getElementById('toggle-' + key).classList.toggle('on', alerts[key]);
+}
+
+/** Downloads all inventory items as a CSV file. */
+function exportData() {
+  const rows = ['Name,Category,Sub-category,Stock,PAR,Unit,Status'];
+  items.forEach(i => rows.push(
+    `"${i.name}","${i.categoryLevel1}","${i.categoryLevel2}",${i.stock},${i.par},"${i.unit}","${getStatus(i)}"`
+  ));
+  const a = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([rows.join('\n')], { type:'text/csv' }));
+  a.download = 'barstock-export.csv';
+  a.click();
+}
+
+function resetData() {
+  items = []; history = [];
+  seedData();
+  renderHome(); renderItems(); renderHistory();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL UTILITIES
+═══════════════════════════════════════════════════════════════ */
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close any modal by clicking its backdrop
+// Attached inside init() after DOM is ready.
+function attachModalBackdropListeners() {
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  });
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   INITIALISATION
+   Single explicit entry point. All immediate execution is
+   deferred here so that:
+     1. The DOM is fully parsed before any element is queried.
+     2. All `const`/`let` declarations (USERNAME, CAT2_MAP, etc.)
+        are initialised before any code references them.
+     3. The boot sequence (session check → enterApp or PIN screen)
+        runs only after inventory data and helpers are ready.
+═══════════════════════════════════════════════════════════════ */
+
+function init() {
+  seedData();                    // populate demo items & history
+  updateCat2();                  // pre-fill sub-category select for the default category
+  attachModalBackdropListeners(); // wire up backdrop-click dismissal for all modals
+  boot();                        // check for an existing session; enter app or show PIN screen
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
